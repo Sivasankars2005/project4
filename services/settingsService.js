@@ -1,45 +1,54 @@
 const db = require('../db');
 
+
 /**
  * Settings Service — Configuration persistence and system operations
  */
 
-exports.get = (key) => {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+exports.get = (key, userId) => {
+    const row = db.prepare('SELECT value FROM settings WHERE key = ? AND user_id = ?').get(key, userId);
     return row ? row.value : null;
 };
 
-exports.set = (key, value) => {
-    return db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(key, value.toString());
+exports.set = (key, value, userId) => {
+    return db.prepare('INSERT OR REPLACE INTO settings (key, value, user_id) VALUES (?, ?, ?)').run(key, value.toString(), userId);
 };
 
-exports.getAll = () => {
-    const rows = db.prepare('SELECT * FROM settings').all();
+exports.getAll = (userId) => {
+    const rows = db.prepare('SELECT * FROM settings WHERE user_id = ?').all(userId);
     const settings = {};
     rows.forEach(r => { settings[r.key] = r.value; });
     return settings;
 };
 
-exports.wipeAllData = () => {
+exports.wipeAllData = (userId) => {
     return db.transaction(() => {
-        db.prepare('DELETE FROM stock_movements').run();
-        db.prepare('DELETE FROM sales').run();
-        db.prepare('DELETE FROM products').run();
+        // Enforce deletion only for user's data
+        // Since products have user_id and others have user_id, we can delete by user_id directly
+        // But stock_movements & sales reference products. If we delete products, cascade handles it?
+        // Let's be manual to be safe for now, or just delete products and rely on cascade if ON DELETE CASCADE set.
+        // In db/index.js we set ON DELETE CASCADE for users, but for sales->products it's SET NULL.
+        // Wait, sales has user_id now. stock_movements has user_id. Products has user_id.
+        // Safe to delete from all 3 by user_id.
+
+        db.prepare('DELETE FROM stock_movements WHERE user_id = ?').run(userId);
+        db.prepare('DELETE FROM sales WHERE user_id = ?').run(userId);
+        db.prepare('DELETE FROM products WHERE user_id = ?').run(userId);
     })();
 };
 
-exports.resetAndSeed = () => {
+exports.resetAndSeed = (userId) => {
     // Wipe first
     db.transaction(() => {
-        db.prepare('DELETE FROM stock_movements').run();
-        db.prepare('DELETE FROM sales').run();
-        db.prepare('DELETE FROM products').run();
+        db.prepare('DELETE FROM stock_movements WHERE user_id = ?').run(userId);
+        db.prepare('DELETE FROM sales WHERE user_id = ?').run(userId);
+        db.prepare('DELETE FROM products WHERE user_id = ?').run(userId);
     })();
 
     // Reseed
-    const insertProduct = db.prepare('INSERT INTO products (name, sku, category, price, stock, min_stock, description) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    const insertMovement = db.prepare('INSERT INTO stock_movements (product_id, type, quantity, previous_stock, new_stock, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    const insertSale = db.prepare('INSERT INTO sales (product_id, quantity, total_price, sale_date) VALUES (?, ?, ?, ?)');
+    const insertProduct = db.prepare('INSERT INTO products (name, sku, category, price, stock, min_stock, description, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const insertMovement = db.prepare('INSERT INTO stock_movements (product_id, type, quantity, previous_stock, new_stock, notes, created_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const insertSale = db.prepare('INSERT INTO sales (product_id, quantity, total_price, sale_date, user_id) VALUES (?, ?, ?, ?, ?)');
 
     const seedProducts = [
         ['Laptop Pro 16"', 'SKU-LP16', 'Electronics', 1299.99, 24, 5, 'High-performance laptop with M3 chip'],
@@ -55,22 +64,26 @@ exports.resetAndSeed = () => {
     ];
 
     const seedTx = db.transaction(() => {
+        const addedProducts = [];
         for (const p of seedProducts) {
-            const result = insertProduct.run(...p);
-            insertMovement.run(result.lastInsertRowid, 'add', p[4], 0, p[4], 'Initial stock', new Date().toISOString());
+            const result = insertProduct.run(...p, userId);
+            insertMovement.run(result.lastInsertRowid, 'add', p[4], 0, p[4], 'Initial stock', new Date().toISOString(), userId);
+            addedProducts.push({ id: result.lastInsertRowid, price: p[3], stock: p[4] });
         }
 
-        const products = db.prepare('SELECT id, price, stock FROM products').all();
+        // Generate realistic sales over the last 14 days
         for (let day = 13; day >= 0; day--) {
             const salesCount = Math.floor(Math.random() * 4) + 2;
             for (let s = 0; s < salesCount; s++) {
-                const prod = products[Math.floor(Math.random() * products.length)];
+                const prod = addedProducts[Math.floor(Math.random() * addedProducts.length)];
                 const qty = Math.floor(Math.random() * 3) + 1;
                 const date = new Date();
                 date.setDate(date.getDate() - day);
                 date.setHours(Math.floor(Math.random() * 12) + 8, Math.floor(Math.random() * 60));
-                insertSale.run(prod.id, qty, prod.price * qty, date.toISOString());
-                insertMovement.run(prod.id, 'sale', qty, prod.stock, Math.max(0, prod.stock - qty), `Sale of ${qty} units`, date.toISOString());
+
+                // Only sale if stock available (simple check) -- logic simplified for seed
+                insertSale.run(prod.id, qty, prod.price * qty, date.toISOString(), userId);
+                insertMovement.run(prod.id, 'sale', qty, prod.stock, Math.max(0, prod.stock - qty), `Sale of ${qty} units`, date.toISOString(), userId);
             }
         }
     });

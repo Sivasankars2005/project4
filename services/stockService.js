@@ -4,28 +4,28 @@ const db = require('../db');
  * Stock Service — All stock adjustment, sale recording, and movement tracking
  */
 
-exports.adjustStock = (productId, amount, type = 'adjustment', notes = '') => {
+exports.adjustStock = (productId, amount, type = 'adjustment', notes = '', userId) => {
     return db.transaction(() => {
-        const product = db.prepare('SELECT id, stock, name FROM products WHERE id = ?').get(productId);
+        const product = db.prepare('SELECT id, stock, name FROM products WHERE id = ? AND user_id = ?').get(productId, userId);
         if (!product) throw new Error('Product not found');
 
         const newStock = product.stock + amount;
         if (newStock < 0) throw new Error('Insufficient stock');
 
-        db.prepare('UPDATE products SET stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
-            .run(newStock, productId);
+        db.prepare('UPDATE products SET stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?')
+            .run(newStock, productId, userId);
 
         db.prepare(
-            'INSERT INTO stock_movements (product_id, type, quantity, previous_stock, new_stock, notes) VALUES (?, ?, ?, ?, ?, ?)'
-        ).run(productId, type, Math.abs(amount), product.stock, newStock, notes || `Stock ${amount > 0 ? 'increased' : 'decreased'} by ${Math.abs(amount)}`);
+            'INSERT INTO stock_movements (product_id, type, quantity, previous_stock, new_stock, notes, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        ).run(productId, type, Math.abs(amount), product.stock, newStock, notes || `Stock ${amount > 0 ? 'increased' : 'decreased'} by ${Math.abs(amount)}`, userId);
 
         return { success: true, previousStock: product.stock, newStock, productName: product.name };
     })();
 };
 
-exports.recordSale = (productId, quantity) => {
+exports.recordSale = (productId, quantity, userId) => {
     return db.transaction(() => {
-        const product = db.prepare('SELECT id, price, stock, name FROM products WHERE id = ?').get(productId);
+        const product = db.prepare('SELECT id, price, stock, name FROM products WHERE id = ? AND user_id = ?').get(productId, userId);
         if (!product) throw new Error('Product not found');
         if (product.stock < quantity) throw new Error(`Insufficient stock. Available: ${product.stock}`);
 
@@ -33,33 +33,34 @@ exports.recordSale = (productId, quantity) => {
         const newStock = product.stock - quantity;
 
         // Record sale
-        db.prepare('INSERT INTO sales (product_id, quantity, total_price) VALUES (?, ?, ?)')
-            .run(productId, quantity, totalPrice);
+        db.prepare('INSERT INTO sales (product_id, quantity, total_price, user_id) VALUES (?, ?, ?, ?)')
+            .run(productId, quantity, totalPrice, userId);
 
         // Update stock
-        db.prepare('UPDATE products SET stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
-            .run(newStock, productId);
+        db.prepare('UPDATE products SET stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?')
+            .run(newStock, productId, userId);
 
         // Log movement
         db.prepare(
-            'INSERT INTO stock_movements (product_id, type, quantity, previous_stock, new_stock, notes) VALUES (?, ?, ?, ?, ?, ?)'
-        ).run(productId, 'sale', quantity, product.stock, newStock, `Sold ${quantity} units of ${product.name} for $${totalPrice.toFixed(2)}`);
+            'INSERT INTO stock_movements (product_id, type, quantity, previous_stock, new_stock, notes, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        ).run(productId, 'sale', quantity, product.stock, newStock, `Sold ${quantity} units of ${product.name} for $${totalPrice.toFixed(2)}`, userId);
 
         return { success: true, totalPrice, newStock, productName: product.name };
     })();
 };
 
-exports.getMovements = (limit = 50) => {
+exports.getMovements = (userId, limit = 50) => {
     return db.prepare(`
     SELECT sm.*, p.name as product_name 
     FROM stock_movements sm
     LEFT JOIN products p ON sm.product_id = p.id
+    WHERE sm.user_id = ?
     ORDER BY sm.created_at DESC 
     LIMIT ?
-  `).all(limit);
+  `).all(userId, limit);
 };
 
-exports.getMovementTimeline = (days = 14) => {
+exports.getMovementTimeline = (userId, days = 14) => {
     return db.prepare(`
     SELECT 
       date(created_at) as date,
@@ -67,8 +68,8 @@ exports.getMovementTimeline = (days = 14) => {
       sum(quantity) as total_qty,
       count(*) as count
     FROM stock_movements
-    WHERE created_at >= date('now', '-' || ? || ' days')
+    WHERE user_id = ? AND created_at >= date('now', '-' || ? || ' days')
     GROUP BY date(created_at), type
     ORDER BY date ASC
-  `).all(days);
+  `).all(userId, days);
 };

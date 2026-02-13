@@ -2,7 +2,8 @@ const settingsService = require('../services/settingsService');
 
 exports.getSettings = (req, res) => {
     try {
-        const settings = settingsService.getAll();
+        const userId = req.session.userId;
+        const settings = settingsService.getAll(userId);
         res.render('settings', {
             title: 'Core Configuration',
             activePage: 'settings',
@@ -18,11 +19,12 @@ exports.getSettings = (req, res) => {
 
 exports.updateThreshold = (req, res) => {
     try {
+        const userId = req.session.userId;
         const { threshold } = req.body;
         if (!threshold || isNaN(threshold) || parseInt(threshold) < 0) {
             return res.status(400).json({ success: false, message: 'Invalid threshold value' });
         }
-        settingsService.set('global_threshold', threshold);
+        settingsService.set('global_threshold', threshold, userId);
         res.json({ success: true, message: `Global threshold updated to ${threshold}` });
     } catch (err) {
         console.error('Threshold Error:', err);
@@ -32,11 +34,12 @@ exports.updateThreshold = (req, res) => {
 
 exports.updateSettings = (req, res) => {
     try {
+        const userId = req.session.userId;
         const { key, value } = req.body;
         if (!key || !value) {
             return res.status(400).json({ success: false, message: 'Key and value are required' });
         }
-        settingsService.set(key, value);
+        settingsService.set(key, value, userId);
         res.json({ success: true, message: `Setting "${key}" updated.` });
     } catch (err) {
         console.error('Update Setting Error:', err);
@@ -46,7 +49,8 @@ exports.updateSettings = (req, res) => {
 
 exports.wipeData = (req, res) => {
     try {
-        settingsService.wipeAllData();
+        const userId = req.session.userId;
+        settingsService.wipeAllData(userId);
         res.json({ success: true, message: 'All data has been purged.' });
     } catch (err) {
         console.error('Wipe Error:', err);
@@ -56,7 +60,8 @@ exports.wipeData = (req, res) => {
 
 exports.resetAndSeed = (req, res) => {
     try {
-        settingsService.resetAndSeed();
+        const userId = req.session.userId;
+        settingsService.resetAndSeed(userId);
         res.json({ success: true, message: 'System reset with fresh demo data.' });
     } catch (err) {
         console.error('Reset Error:', err);

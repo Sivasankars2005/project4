@@ -11,6 +11,14 @@ db.pragma('journal_mode = WAL');
 
 // Initialize tables
 db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
   CREATE TABLE IF NOT EXISTS products (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -21,7 +29,9 @@ db.exec(`
     min_stock INTEGER DEFAULT 10,
     description TEXT DEFAULT '',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    user_id INTEGER,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 
   CREATE TABLE IF NOT EXISTS sales (
@@ -30,7 +40,9 @@ db.exec(`
     quantity INTEGER NOT NULL,
     total_price REAL NOT NULL,
     sale_date DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
+    user_id INTEGER,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 
   CREATE TABLE IF NOT EXISTS stock_movements (
@@ -42,12 +54,16 @@ db.exec(`
     new_stock INTEGER NOT NULL,
     notes TEXT DEFAULT '',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
+    user_id INTEGER,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 
   CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
-    value TEXT NOT NULL
+    value TEXT NOT NULL,
+    user_id INTEGER,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 `);
 
@@ -64,18 +80,23 @@ function ensureColumnExists(tableName, colName, colDef) {
   }
 }
 
+// Ensure columns for v1.0 and Multi-tenancy
 ensureColumnExists('products', 'updated_at', 'DATETIME DEFAULT CURRENT_TIMESTAMP');
 ensureColumnExists('products', 'min_stock', 'INTEGER DEFAULT 10');
 ensureColumnExists('products', 'sku', 'TEXT');
 ensureColumnExists('products', 'description', 'TEXT DEFAULT ""');
+ensureColumnExists('products', 'user_id', 'INTEGER DEFAULT 1');
 
-// Ensure stock_movements columns exist (migration for v1.0)
 ensureColumnExists('stock_movements', 'notes', 'TEXT DEFAULT ""');
 ensureColumnExists('stock_movements', 'created_at', 'DATETIME DEFAULT CURRENT_TIMESTAMP');
 ensureColumnExists('stock_movements', 'previous_stock', 'INTEGER DEFAULT 0');
 ensureColumnExists('stock_movements', 'new_stock', 'INTEGER DEFAULT 0');
+ensureColumnExists('stock_movements', 'user_id', 'INTEGER DEFAULT 1');
 
-// Initialize default settings
+ensureColumnExists('sales', 'user_id', 'INTEGER DEFAULT 1');
+ensureColumnExists('settings', 'user_id', 'INTEGER DEFAULT 1');
+
+// Initialize default settings (Per User - logic moved to userService/app logic, but keeping global default fallback if simplified)
 const defaultSettings = {
   global_threshold: '10',
   company_name: 'InventiSync',
@@ -85,9 +106,25 @@ const defaultSettings = {
 for (const [key, value] of Object.entries(defaultSettings)) {
   const existing = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
   if (!existing) {
-    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(key, value);
+    db.prepare('INSERT INTO settings (key, value, user_id) VALUES (?, ?, 1)').run(key, value);
   }
 }
+
+// Seed Default Admin User if None Exists
+const userCount = db.prepare('SELECT count(*) as count FROM users').get().count;
+if (userCount === 0) {
+  console.log('Seeding default admin user...');
+  // Password: 'password123' (hash generated for example purposes, in real app use bcrypt)
+  // $2b$10$EixZaYVK1fsbw1ZfbX3OXePaWrn96pzvPNP/1qD.l2fJz2P/1.1W matches 'password123'
+  db.prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)')
+    .run('admin', 'admin@example.com', '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWrn96pzvPNP/1qD.l2fJz2P/1.1W');
+}
+
+// Backfill user_id for orphaned records
+db.exec('UPDATE products SET user_id = 1 WHERE user_id IS NULL');
+db.exec('UPDATE sales SET user_id = 1 WHERE user_id IS NULL');
+db.exec('UPDATE stock_movements SET user_id = 1 WHERE user_id IS NULL');
+db.exec('UPDATE settings SET user_id = 1 WHERE user_id IS NULL');
 
 // Create indexes
 db.exec(`

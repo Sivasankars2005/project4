@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | NEXUS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 2.5rem;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            /* Glass effect */
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .brand-logo {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 1rem;
+            box-shadow: 0 8px 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-auth {
+            width: 100%;
+            padding: 0.85rem;
+            margin-top: 1rem;
+            font-size: 1rem;
+        }
+
+        .auth-link {
+            display: block;
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-decoration: none;
+        }
+
+        .auth-link:hover {
+            color: var(--accent-primary);
+        }
+
+        .error-msg {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--accent-danger);
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            text-align: center;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+    </style>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="brand-logo">
+                <i data-lucide="plus" style="color: white; width: 28px;"></i>
+            </div>
+            <h1 style="font-size: 1.8rem; font-weight: 800; color: white;">Join NEXUS</h1>
+            <p style="color: var(--text-muted);">Create your account to start managing assets</p>
+        </div>
+
+        <% if (locals.error) { %>
+            <div class="error-msg">
+                <%= error %>
+            </div>
+            <% } %>
+
+                <form action="/register" method="POST" class="auth-form">
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="color: #cbd5e1;">Username</label>
+                        <input type="text" name="username" placeholder="Choose a username" required
+                            value="<%= locals.formData ? formData.username : '' %>"
+                            style="background: rgba(0,0,0,0.2); border-color: rgba(255,255,255,0.1); color: white;">
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="color: #cbd5e1;">Email</label>
+                        <input type="email" name="email" placeholder="Enter your email" required
+                            value="<%= locals.formData ? formData.email : '' %>"
+                            style="background: rgba(0,0,0,0.2); border-color: rgba(255,255,255,0.1); color: white;">
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="color: #cbd5e1;">Password</label>
+                        <input type="password" name="password" placeholder="Choose a strong password" required
+                            style="background: rgba(0,0,0,0.2); border-color: rgba(255,255,255,0.1); color: white;">
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label style="color: #cbd5e1;">Confirm Password</label>
+                        <input type="password" name="confirmPassword" placeholder="Confirm your password" required
+                            style="background: rgba(0,0,0,0.2); border-color: rgba(255,255,255,0.1); color: white;">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-auth">
+                        Create Account
+                    </button>
+                </form>
+
+                <a href="/login" class="auth-link">Already have an account? <span
+                        style="color: var(--accent-primary); font-weight: 700;">Sign In</span></a>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        document.querySelector('.auth-form').addEventListener('submit', function (e) {
+            const btn = this.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerHTML = 'Creating Account...';
+            btn.style.opacity = '0.7';
+            btn.style.cursor = 'not-allowed';
+        });
+    </script>
+</body>
+
+</html>

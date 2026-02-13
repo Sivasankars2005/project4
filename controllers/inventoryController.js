@@ -3,12 +3,13 @@ const stockService = require('../services/stockService');
 
 exports.getInventory = (req, res) => {
     try {
+        const userId = req.session.userId;
         const search = req.query.search || '';
         const category = req.query.category || '';
-        console.log(`[Inventory] Fetching products. Search: "${search}", Category: "${category}"`);
+        console.log(`[Inventory] Fetching products for User ${userId}. Search: "${search}", Category: "${category}"`);
 
-        const products = productService.getAll(search, category);
-        const categories = productService.getCategories();
+        const products = productService.getAll(search, category, userId);
+        const categories = productService.getCategories(userId);
         console.log(`[Inventory] Found ${products.length} products`);
 
         res.render('inventory', {
@@ -27,8 +28,9 @@ exports.getInventory = (req, res) => {
 
 exports.addProduct = (req, res) => {
     try {
+        const userId = req.session.userId;
         const { name, sku, category, price, stock, min_stock, description } = req.body;
-        productService.create({ name, sku, category, price: parseFloat(price), stock: parseInt(stock), min_stock: parseInt(min_stock) || 10, description });
+        productService.create({ name, sku, category, price: parseFloat(price), stock: parseInt(stock), min_stock: parseInt(min_stock) || 10, description }, userId);
         res.redirect('/inventory');
     } catch (err) {
         console.error('Add Product Error:', err);
@@ -38,8 +40,9 @@ exports.addProduct = (req, res) => {
 
 exports.editProduct = (req, res) => {
     try {
+        const userId = req.session.userId;
         const { id, name, category, price, min_stock, description } = req.body;
-        productService.update({ id, name, category, price: parseFloat(price), min_stock: parseInt(min_stock), description });
+        productService.update({ id, name, category, price: parseFloat(price), min_stock: parseInt(min_stock), description }, userId);
         res.json({ success: true, message: 'Product updated successfully.' });
     } catch (err) {
         console.error('Edit Product Error:', err);
@@ -49,6 +52,7 @@ exports.editProduct = (req, res) => {
 
 exports.sellProduct = (req, res) => {
     try {
+        const userId = req.session.userId;
         const { id, quantity } = req.body;
         // Hard-cast to integers to prevent string issues
         const pId = parseInt(id, 10);
@@ -58,7 +62,7 @@ exports.sellProduct = (req, res) => {
             throw new Error("Invalid ID or Quantity");
         }
 
-        const result = stockService.recordSale(pId, qty);
+        const result = stockService.recordSale(pId, qty, userId);
         res.json({ success: true, message: `Sold ${quantity} units of ${result.productName}`, newStock: result.newStock });
     } catch (err) {
         console.error('Sale Error:', err);
@@ -68,9 +72,10 @@ exports.sellProduct = (req, res) => {
 
 exports.updateStock = (req, res) => {
     try {
+        const userId = req.session.userId;
         const { id, amount } = req.body;
         const type = amount > 0 ? 'restock' : 'remove';
-        const result = stockService.adjustStock(parseInt(id), parseInt(amount), type);
+        const result = stockService.adjustStock(parseInt(id), parseInt(amount), type, '', userId);
         res.json({ success: true, newStock: result.newStock, message: `Stock updated for ${result.productName}` });
     } catch (err) {
         console.error('Stock Update Error:', err);
@@ -80,8 +85,9 @@ exports.updateStock = (req, res) => {
 
 exports.deleteProduct = (req, res) => {
     try {
+        const userId = req.session.userId;
         const { id } = req.params;
-        productService.delete(parseInt(id));
+        productService.delete(parseInt(id), userId);
         res.redirect('/inventory');
     } catch (err) {
         console.error('Delete Error:', err);

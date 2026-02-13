@@ -4,17 +4,19 @@ const db = require('../db');
 
 exports.getAnalytics = (req, res) => {
     try {
-        console.log('[Analytics] Fetching chart data...');
-        const categoryData = analyticsService.getCategoryDistribution();
-        const stockData = analyticsService.getStockLevels();
-        const salesTrend = analyticsService.getSalesTrend(7);
-        const movementTimeline = stockService.getMovementTimeline(14);
+        const userId = req.session.userId;
+        console.log(`[Analytics] Fetching chart data for User ${userId}...`);
+
+        const categoryData = analyticsService.getCategoryDistribution(userId);
+        const stockData = analyticsService.getStockLevels(userId);
+        const salesTrend = analyticsService.getSalesTrend(userId, 7);
+        const movementTimeline = stockService.getMovementTimeline(userId, 14);
+
         console.log('[Analytics] Data loaded.', {
             categories: categoryData.length,
             trendPoints: salesTrend.length,
             stockItems: stockData.length,
             timelineEvents: movementTimeline.length,
-            sampleTrend: salesTrend[0]
         });
 
         res.render('analytics', {
@@ -33,7 +35,11 @@ exports.getAnalytics = (req, res) => {
 
 exports.exportData = (req, res) => {
     try {
-        const products = db.prepare('SELECT * FROM products').all();
+        const userId = req.session.userId;
+        const productService = require('../services/productService');
+        // Get all products for user
+        const products = productService.getAll('', '', userId);
+
         const csvHeader = 'ID,SKU,Name,Category,Price,Stock,MinStock,Description,Created\n';
         const csvRows = products.map(p =>
             `${p.id},"${p.sku || ''}","${p.name}","${p.category}",${p.price},${p.stock},${p.min_stock},"${p.description || ''}","${p.created_at}"`
@@ -50,8 +56,9 @@ exports.exportData = (req, res) => {
 
 exports.generateReport = (req, res) => {
     try {
-        const stats = analyticsService.getDashboardStats();
-        const categories = analyticsService.getCategoryDistribution();
+        const userId = req.session.userId;
+        const stats = analyticsService.getDashboardStats(userId);
+        const categories = analyticsService.getCategoryDistribution(userId);
 
         const report = `
 ═══════════════════════════════════════════

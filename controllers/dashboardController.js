@@ -4,11 +4,14 @@ const productService = require('../services/productService');
 
 exports.getDashboard = (req, res) => {
     try {
-        console.log('[Dashboard] Fetching stats...');
-        const stats = analyticsService.getDashboardStats();
-        const recentSales = analyticsService.getRecentSales(5);
-        const topProducts = analyticsService.getTopProducts(6);
-        const allProducts = productService.getAll();
+        const userId = req.session.userId;
+        console.log(`[Dashboard] Fetching stats for User ${userId}...`);
+
+        const stats = analyticsService.getDashboardStats(userId);
+        const recentSales = analyticsService.getRecentSales(userId, 5);
+        const topProducts = analyticsService.getTopProducts(userId, 6);
+        // getAll expects (search, category, userId)
+        const allProducts = productService.getAll('', '', userId);
 
         console.log('[Dashboard] Stats loaded:', {
             products: stats.totalProducts,
