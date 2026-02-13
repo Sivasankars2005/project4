@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error | InventiSync</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body style="display: flex; align-items: center; justify-content: center; height: 100vh; text-align: center;">
+    <div class="card glass" style="max-width: 500px; padding: 3rem;">
+        <i data-lucide="alert-octagon"
+            style="width: 60px; height: 60px; color: var(--accent-danger); margin-bottom: 1.5rem;"></i>
+        <h1 style="font-size: 2rem; margin-bottom: 1rem;">System Error</h1>
+        <p class="text-muted" style="margin-bottom: 2.5rem;">
+            <%= message %>
+        </p>
+        <a href="/dashboard" class="btn btn-primary" style="width: 100%; justify-content: center;">Return to Safety</a>
+    </div>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>lucide.createIcons();</script>
+</body>
+
+</html>

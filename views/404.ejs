@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 — Page Not Found | InventiSync</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+
+<body style="display: flex; align-items: center; justify-content: center; height: 100vh; text-align: center;">
+    <div class="card glass" id="errorCard"
+        style="max-width: 550px; padding: 3.5rem; border: 1px solid var(--accent-warning);">
+        <div
+            style="width: 80px; height: 80px; margin: 0 auto 2rem; border-radius: 50%; background: rgba(245, 158, 11, 0.1); display: grid; place-items: center;">
+            <i data-lucide="compass" style="width: 40px; height: 40px; color: var(--accent-warning);"></i>
+        </div>
+        <h1 style="font-size: 4rem; font-weight: 900; margin-bottom: 0.5rem; letter-spacing: -2px;">404</h1>
+        <p style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">Route Not Found</p>
+        <p class="text-muted" style="margin-bottom: 2.5rem; font-size: 0.9rem;">
+            The path <code
+                style="background: var(--bg-glass); padding: 2px 8px; border-radius: 6px; font-weight: 600;"><%= url %></code>
+            does not exist in this system.
+        </p>
+        <div style="display: flex; gap: 1rem; justify-content: center;">
+            <a href="/dashboard" class="btn btn-primary">
+                <i data-lucide="layout-grid"></i> Dashboard
+            </a>
+            <a href="/" class="btn glass" style="color: white;">
+                <i data-lucide="home"></i> Home
+            </a>
+        </div>
+    </div>
+    <script>
+        lucide.createIcons();
+        gsap.from("#errorCard", { opacity: 0, y: 40, scale: 0.95, duration: 0.8, ease: "power4.out" });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,150 @@
+<!-- Sell Modal Shared Partial -->
+<div id="sellModal" class="modal-overlay">
+    <div class="modal card glass">
+        <div class="modal-header">
+            <h3>Record Transaction</h3>
+            <button class="btn-icon" onclick="document.getElementById('sellModal').classList.remove('open')">
+                <i data-lucide="x" style="width: 20px;"></i>
+            </button>
+        </div>
+        <form id="sellForm" class="modal-form">
+            <!-- Product selection: Text if provided, Select if not -->
+            <div class="form-group" id="sellProductContext">
+                <input type="hidden" name="id" id="sellId">
+                <p id="sellProductName"
+                    style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem; display: none;"></p>
+                <div id="sellProductSelectContainer" style="display: none;">
+                    <label>SELECT ASSET</label>
+                    <select id="sellProductSelect" class="form-control" onchange="updateSellModalContext(this.value)">
+                        <option value="">-- Choose an Asset --</option>
+                        <% if (typeof allProducts !=='undefined' ) { %>
+                            <% allProducts.forEach(p=> { %>
+                                <option value="<%= p.id %>" data-stock="<%= p.stock %>">
+                                    <%= p.name %> (<%= p.stock %> available)
+                                </option>
+                                <% }); %>
+                                    <% } %>
+                    </select>
+                </div>
+                <p id="sellStockInfo" class="text-muted" style="font-size: 0.85rem;"></p>
+            </div>
+
+            <div class="form-group">
+                <label>UNITS SOLD</label>
+                <input type="number" name="quantity" id="sellQuantity" min="1" value="1" required>
+            </div>
+            <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 1rem;">
+                <i data-lucide="check-circle" style="width: 18px;"></i> Finalize Sale
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Safely parse product data
+    const allProductsData = <%- typeof allProducts !== 'undefined' ? JSON.stringify(allProducts) : '[]' %>;
+
+    // Modal logic
+    window.openSellModal = function (id, name, stock) {
+        console.log("Opening Sell Modal:", { id, name, stock });
+        const modal = document.getElementById('sellModal');
+        const idInput = document.getElementById('sellId');
+        const nameText = document.getElementById('sellProductName');
+        const selectContainer = document.getElementById('sellProductSelectContainer');
+        const stockInfo = document.getElementById('sellStockInfo');
+        const qtyInput = document.getElementById('sellQuantity');
+
+        if (id) {
+            idInput.value = id;
+            nameText.textContent = name;
+            nameText.style.display = 'block';
+            selectContainer.style.display = 'none';
+            stockInfo.textContent = `Current Stock: ${stock} Units`;
+            qtyInput.max = stock;
+        } else {
+            idInput.value = '';
+            nameText.style.display = 'none';
+            selectContainer.style.display = 'block';
+            stockInfo.textContent = 'Please select an asset above';
+            qtyInput.max = "";
+            document.getElementById('sellProductSelect').value = "";
+        }
+
+        qtyInput.value = 1;
+        modal.classList.add('open');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    window.updateSellModalContext = function (productId) {
+        const idInput = document.getElementById('sellId');
+        const stockInfo = document.getElementById('sellStockInfo');
+        const qtyInput = document.getElementById('sellQuantity');
+
+        if (!productId) {
+            idInput.value = '';
+            stockInfo.textContent = 'Please select an asset above';
+            qtyInput.max = "";
+            return;
+        }
+
+        idInput.value = productId;
+        const product = allProductsData.find(p => p.id == productId);
+        if (product) {
+            stockInfo.textContent = `Current Stock: ${product.stock} Units`;
+            qtyInput.max = product.stock;
+        }
+    }
+
+    // Attach delegates for .btn-sell (for dynamically loaded content or better performance)
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-sell');
+        if (btn) {
+            e.preventDefault();
+            const { id, name, stock } = btn.dataset;
+            window.openSellModal(id, name, stock);
+        }
+    });
+
+    // Form Submission
+    document.getElementById('sellForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('sellId').value;
+        const qty = document.getElementById('sellQuantity').value;
+
+        if (!id) {
+            const msg = 'Please select a product';
+            if (typeof showToast === 'function') showToast(msg, 'error');
+            else alert(msg);
+            return;
+        }
+
+        try {
+            const res = await fetch('/inventory/sell', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, quantity: qty })
+            });
+            const result = await res.json();
+            if (result.success) {
+                if (typeof showToast === 'function') showToast(result.message);
+                else alert(result.message);
+                setTimeout(() => location.reload(), 600);
+            } else {
+                if (typeof showToast === 'function') showToast(result.message, 'error');
+                else alert(result.message);
+            }
+        } catch (err) {
+            console.error("Sale Recording Error:", err);
+            const msg = 'Failed to record sale';
+            if (typeof showToast === 'function') showToast(msg, 'error');
+            else alert(msg);
+        }
+    });
+
+    // Backdrop close
+    document.getElementById('sellModal').addEventListener('click', (e) => {
+        if (e.target.id === 'sellModal') {
+            e.target.classList.remove('open');
+        }
+    });
+</script>

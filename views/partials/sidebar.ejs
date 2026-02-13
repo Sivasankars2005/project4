@@ -1,0 +1,59 @@
+<aside class="sidebar" id="sidebar">
+    <div class="brand flex-between" style="margin-bottom: 2.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div class="brand-icon"
+                style="width: 42px; height: 42px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 12px; display: grid; place-items: center; box-shadow: 0 8px 15px var(--accent-primary-glow); flex-shrink: 0;">
+                <i data-lucide="hexagon" style="color: white; width: 22px;"></i>
+            </div>
+            <h2 class="brand-name" style="font-size: 1.3rem; font-weight: 800; margin: 0; letter-spacing: 1px;">
+                NEXUS</h2>
+        </div>
+        <button id="themeToggleSidebar" class="btn-icon" style="color: var(--text-muted);">
+            <i data-lucide="moon" style="width: 20px;"></i>
+        </button>
+    </div>
+
+    <nav style="flex: 1;">
+        <p class="nav-section-label">OPERATIONS</p>
+        <a href="/dashboard" class="nav-link <%= activePage === 'dashboard' ? 'active' : '' %>">
+            <i data-lucide="layout-grid"></i>
+            <span class="nav-label">Insights</span>
+        </a>
+        <a href="/inventory" class="nav-link <%= activePage === 'inventory' ? 'active' : '' %>">
+            <i data-lucide="package-search"></i>
+            <span class="nav-label">Stockroom</span>
+        </a>
+        <a href="/analytics" class="nav-link <%= activePage === 'analytics' ? 'active' : '' %>">
+            <i data-lucide="trending-up"></i>
+            <span class="nav-label">Metrics</span>
+        </a>
+
+        <p class="nav-section-label" style="margin-top: 1.5rem;">SYSTEM</p>
+        <a href="/settings" class="nav-link <%= activePage === 'settings' ? 'active' : '' %>">
+            <i data-lucide="settings-2"></i>
+            <span class="nav-label">Config</span>
+        </a>
+    </nav>
+
+    <div class="user-profile" style="margin-top: auto; padding-top: 1.5rem; border-top: 1px solid var(--border-glass);">
+        <div style="display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1.25rem;">
+            <div
+                style="width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--accent-primary); padding: 2px; flex-shrink: 0;">
+                <img src="https://ui-avatars.com/api/?name=Siva+Sankar&background=8b5cf6&color=fff&bold=true"
+                    style="width: 100%; height: 100%; border-radius: 8px;">
+            </div>
+            <div class="user-details">
+                <p style="font-size: 0.9rem; font-weight: 800; color: var(--text-main);">Siva Sankar</p>
+                <p
+                    style="font-size: 0.7rem; color: var(--accent-primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Principal Admin</p>
+            </div>
+        </div>
+
+        <button id="sidebarToggle" class="btn glass"
+            style="width: 100%; justify-content: center; padding: 0.5rem; border-radius: 10px; font-size: 0.85rem;">
+            <i data-lucide="chevron-left" class="toggle-icon" style="width: 16px; height: 16px;"></i>
+            <span class="nav-label">Collapse</span>
+        </button>
+    </div>
+</aside>

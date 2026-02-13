@@ -1,0 +1,319 @@
+<section class="page-header">
+    <div>
+        <h1>Asset Management</h1>
+        <p class="text-muted">Register, track, and manage your entire inventory portfolio.</p>
+    </div>
+    <button class="btn btn-primary" onclick="document.getElementById('addModal').classList.add('open')">
+        <i data-lucide="plus" style="width: 18px;"></i> Register Asset
+    </button>
+</section>
+
+<!-- Search & Filter Bar -->
+<div class="card glass search-bar" data-animate="fade-up">
+    <form action="/inventory" method="GET" style="display: flex; gap: 1rem; align-items: center; width: 100%;">
+        <div style="flex: 1; position: relative;">
+            <i data-lucide="search"
+                style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; color: var(--text-muted);"></i>
+            <input type="text" name="search" placeholder="Search assets by name, SKU, or description..."
+                value="<%= currentSearch %>" class="search-input">
+        </div>
+        <div class="filter-pills">
+            <a href="/inventory" class="pill <%= !currentCategory ? 'active' : '' %>">All</a>
+            <% categories.forEach(cat=> { %>
+                <a href="/inventory?category=<%= encodeURIComponent(cat) %>&search=<%= encodeURIComponent(currentSearch) %>"
+                    class="pill <%= currentCategory === cat ? 'active' : '' %>">
+                    <%= cat %>
+                </a>
+                <% }); %>
+        </div>
+        <button type="submit" class="btn glass btn-sm"><i data-lucide="filter" style="width: 16px;"></i> Apply</button>
+    </form>
+</div>
+
+<!-- Inventory Table -->
+<div class="card glass" data-animate="fade-up">
+    <div class="card-header">
+        <h3><i data-lucide="database" style="width: 20px; color: var(--accent-primary);"></i> Inventory Registry</h3>
+        <span class="text-muted" style="font-size: 0.85rem;">
+            <%= products.length %> assets found
+        </span>
+    </div>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ASSET NAME</th>
+                    <th>SKU</th>
+                    <th>CLASSIFICATION</th>
+                    <th>UNIT PRICE</th>
+                    <th>STOCK LEVEL</th>
+                    <th>VALUE</th>
+                    <th>STATUS</th>
+                    <th>OPERATIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (products.length===0) { %>
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 3rem;">
+                            <i data-lucide="inbox"
+                                style="width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 1rem;"></i>
+                            <p class="text-muted" style="font-size: 1rem; margin-top: 0.5rem;">
+                                <% if (currentSearch || currentCategory) { %>
+                                    No assets match your search criteria.
+                                    <% } else { %>
+                                        No assets registered yet. Click "Register Asset" to get started.
+                                        <% } %>
+                            </p>
+                        </td>
+                    </tr>
+                    <% } else { products.forEach(p=> { %>
+                        <tr>
+                            <td>
+                                <div>
+                                    <span style="font-weight: 700;">
+                                        <%= p.name %>
+                                    </span>
+                                    <% if (p.description) { %>
+                                        <p class="text-muted" style="font-size: 0.75rem; margin-top: 2px;">
+                                            <%= p.description.slice(0, 40) %>
+                                                <%= p.description.length> 40 ? '...' : '' %>
+                                        </p>
+                                        <% } %>
+                                </div>
+                            </td>
+                            <td><code
+                                    style="background: var(--bg-glass); padding: 2px 8px; border-radius: 6px; font-size: 0.8rem;"><%= p.sku || 'N/A' %></code>
+                            </td>
+                            <td><span class="category-badge">
+                                    <%= p.category %>
+                                </span></td>
+                            <td>$<%= p.price.toFixed(2) %>
+                            </td>
+                            <td>
+                                <div class="stock-display">
+                                    <span style="font-weight: 700;">
+                                        <%= p.stock %>
+                                    </span>
+                                    <div class="stock-bar">
+                                        <div class="stock-bar-fill"
+                                            style="width: <%= Math.min(100, (p.stock / Math.max(p.min_stock * 3, 1)) * 100) %>%;
+                                    background: <%= p.stock <= p.min_stock ? 'var(--accent-danger)' : p.stock <= p.min_stock * 2 ? 'var(--accent-warning)' : 'var(--accent-success)' %>;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="font-weight: 600;">$<%= (p.price * p.stock).toLocaleString() %>
+                            </td>
+                            <td>
+                                <% if (p.stock <=p.min_stock) { %>
+                                    <span class="status-badge critical">CRITICAL</span>
+                                    <% } else if (p.stock <=p.min_stock * 2) { %>
+                                        <span class="status-badge warning">LOW</span>
+                                        <% } else { %>
+                                            <span class="status-badge healthy">HEALTHY</span>
+                                            <% } %>
+                            </td>
+                            <td>
+                                <div class="action-group">
+                                    <button class="btn-icon btn-edit"
+                                        data-product='<%- JSON.stringify(p).replace(/\x27/g, "&apos;") %>'
+                                        title="Edit asset">
+                                        <i data-lucide="pencil" style="width: 16px;"></i>
+                                    </button>
+                                    <button class="btn-icon btn-sell" data-id="<%= p.id %>" data-name="<%= p.name %>"
+                                        data-stock="<%= p.stock %>" title="Record sale">
+                                        <i data-lucide="shopping-bag" style="width: 16px;"></i>
+                                    </button>
+                                    <button class="btn-icon danger btn-delete" data-id="<%= p.id %>"
+                                        data-name="<%= p.name %>" title="Delete asset">
+                                        <i data-lucide="trash-2" style="width: 16px;"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <% }); } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div id="addModal" class="modal-overlay">
+    <div class="modal card glass">
+        <div class="modal-header">
+            <h3>Register New Asset</h3>
+            <button class="btn-icon" onclick="document.getElementById('addModal').classList.remove('open')">
+                <i data-lucide="x" style="width: 20px;"></i>
+            </button>
+        </div>
+        <form action="/inventory/add" method="POST" class="modal-form">
+            <div class="form-group">
+                <label>PRODUCT DESIGNATION</label>
+                <input type="text" name="name" placeholder="e.g. Quantum Processor X1" required>
+            </div>
+            <div class="form-group">
+                <label>SKU CODE</label>
+                <input type="text" name="sku" placeholder="e.g. SKU-QP01">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>CLASSIFICATION</label>
+                    <select name="category" required>
+                        <option value="">Select...</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Furniture">Furniture</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Software">Software</option>
+                        <option value="Services">Services</option>
+                        <option value="Raw Materials">Raw Materials</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>PRICE ($)</label>
+                    <input type="number" name="price" step="0.01" min="0" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>STARTING VOLUME</label>
+                    <input type="number" name="stock" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>ALERT THRESHOLD</label>
+                    <input type="number" name="min_stock" value="10" min="1">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>DESCRIPTION</label>
+                <textarea name="description" rows="2" placeholder="Brief description of the asset..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                <i data-lucide="plus-circle" style="width: 18px;"></i> Finalize Registry
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div id="editModal" class="modal-overlay">
+    <div class="modal card glass">
+        <div class="modal-header">
+            <h3>Edit Asset Specifications</h3>
+            <button class="btn-icon" onclick="document.getElementById('editModal').classList.remove('open')">
+                <i data-lucide="x" style="width: 20px;"></i>
+            </button>
+        </div>
+        <form id="editForm" class="modal-form">
+            <input type="hidden" name="id" id="editId">
+            <div class="form-group">
+                <label>PRODUCT NAME</label>
+                <input type="text" name="name" id="editName" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>CATEGORY</label>
+                    <select name="category" id="editCategory" required>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Furniture">Furniture</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Software">Software</option>
+                        <option value="Services">Services</option>
+                        <option value="Raw Materials">Raw Materials</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>UNIT PRICE ($)</label>
+                    <input type="number" name="price" id="editPrice" step="0.01" min="0" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>ALERT THRESHOLD</label>
+                <input type="number" name="min_stock" id="editMinStock" min="1">
+            </div>
+            <div class="form-group">
+                <label>DESCRIPTION</label>
+                <textarea name="description" id="editDescription" rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">
+                <i data-lucide="save" style="width: 18px;"></i> Commit Changes
+            </button>
+        </form>
+    </div>
+</div>
+
+<%- include('partials/sellModal', { allProducts: products }) %>
+
+    <script>
+        // Modal helpers
+        function openEditModal(product) {
+            document.getElementById('editId').value = product.id;
+            document.getElementById('editName').value = product.name;
+            document.getElementById('editCategory').value = product.category;
+            document.getElementById('editPrice').value = product.price;
+            document.getElementById('editMinStock').value = product.min_stock;
+            document.getElementById('editDescription').value = product.description || '';
+            document.getElementById('editModal').classList.add('open');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function confirmDelete(id, name) {
+            if (confirm(`Are you sure you want to permanently delete "${name}"?\nThis action cannot be undone.`)) {
+                window.location.href = `/inventory/delete/${id}`;
+            }
+        }
+
+        // Delegation for Inventory Table
+        document.addEventListener('click', (e) => {
+            const editBtn = e.target.closest('.btn-edit');
+            const deleteBtn = e.target.closest('.btn-delete');
+
+            if (editBtn) {
+                e.preventDefault();
+                try {
+                    const productRaw = editBtn.dataset.product.replace(/&apos;/g, "'");
+                    const product = JSON.parse(productRaw);
+                    openEditModal(product);
+                } catch (err) { console.error("Edit parsing error", err); }
+            }
+
+            if (deleteBtn) {
+                e.preventDefault();
+                const { id, name } = deleteBtn.dataset;
+                confirmDelete(id, name);
+            }
+        });
+
+        // Close modals on backdrop click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) overlay.classList.remove('open');
+            });
+        });
+
+        // Edit form (AJAX)
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const data = Object.fromEntries(new FormData(form));
+            try {
+                const res = await fetch('/inventory/edit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                if (result.success) {
+                    if (typeof showToast === 'function') showToast(result.message);
+                    else alert(result.message);
+                    setTimeout(() => location.reload(), 600);
+                } else {
+                    if (typeof showToast === 'function') showToast(result.message, 'error');
+                    else alert(result.message);
+                }
+            } catch (err) {
+                if (typeof showToast === 'function') showToast('Failed to update product', 'error');
+                else alert('Failed to update product');
+            }
+        });
+    </script>

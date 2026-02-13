@@ -1,0 +1,246 @@
+<section class="page-header">
+    <div>
+        <h1>Analytical Intelligence</h1>
+        <p class="text-muted">Deep dive into your inventory performance and market trends.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+        <a href="/analytics/export" class="btn glass"><i data-lucide="download" style="width: 18px;"></i> Export CSV</a>
+        <a href="/analytics/report" class="btn btn-primary"><i data-lucide="file-text" style="width: 18px;"></i>
+            Generate Report</a>
+    </div>
+</section>
+
+<div class="analytics-grid">
+    <!-- Sales Performance -->
+    <div class="card glass chart-card" data-animate="fade-up">
+        <div class="card-header">
+            <h3><i data-lucide="trending-up" style="width: 20px; color: var(--accent-primary);"></i> Sales Performance
+                (Last 7 Days)</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="salesChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Category Distribution -->
+    <div class="card glass chart-card" data-animate="fade-up">
+        <div class="card-header">
+            <h3><i data-lucide="pie-chart" style="width: 20px; color: var(--accent-secondary);"></i> Asset Category
+                Distribution</h3>
+        </div>
+        <div class="chart-container" style="max-width: 300px; margin: 0 auto;">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Stock Levels -->
+    <div class="card glass chart-card" data-animate="fade-up">
+        <div class="card-header">
+            <h3><i data-lucide="bar-chart-3" style="width: 20px; color: var(--accent-warning);"></i> Critical Stock
+                Levels</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="stockChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Stock Movement Timeline -->
+    <div class="card glass chart-card" data-animate="fade-up">
+        <div class="card-header">
+            <h3><i data-lucide="activity" style="width: 20px; color: var(--accent-success);"></i> Stock Movement
+                Timeline</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="movementChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const initCharts = () => {
+            if (typeof Chart === 'undefined') {
+                console.warn('Chart.js not loaded yet. Retrying...');
+                setTimeout(initCharts, 300);
+                return;
+            }
+
+            console.log('Initializing Charts...');
+
+            try {
+                const salesTrend = <%- JSON.stringify(salesTrend || []) %>;
+                const categoryData = <%- JSON.stringify(categoryData || []) %>;
+                const stockData = <%- JSON.stringify(stockData || []) %>;
+                const movementData = <%- JSON.stringify(movementTimeline || []) %>;
+
+                console.log('Chart Data:', { salesTrend, categoryData, stockData, movementData });
+
+                // Theme
+                const gridColor = 'rgba(255, 255, 255, 0.05)';
+                const textColor = 'rgba(255, 255, 255, 0.5)';
+
+                Chart.defaults.color = textColor;
+                Chart.defaults.borderColor = gridColor;
+                Chart.defaults.plugins.legend.labels.usePointStyle = true;
+
+                // 1. Sales Performance Line
+                const salesCanvas = document.getElementById('salesChart');
+                if (salesCanvas && salesTrend.length > 0) {
+                    new Chart(salesCanvas, {
+                        type: 'line',
+                        data: {
+                            labels: salesTrend.map(d => new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                            datasets: [{
+                                label: 'Revenue ($)',
+                                data: salesTrend.map(d => d.total),
+                                borderColor: '#8b5cf6',
+                                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 5,
+                                pointBackgroundColor: '#8b5cf6',
+                                pointBorderColor: '#1a1a2e',
+                                pointBorderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 1500, easing: 'easeOutQuart' },
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                x: { grid: { display: false }, ticks: { color: textColor } },
+                                y: { grid: { color: gridColor }, beginAtZero: true, ticks: { color: textColor } }
+                            }
+                        }
+                    });
+                } else if (salesCanvas) {
+                    salesCanvas.parentElement.innerHTML = '<div class="chart-empty"><i data-lucide="inbox" style="width:40px;height:40px;color:var(--text-muted)"></i><p class="text-muted">No sales data yet</p></div>';
+                }
+
+                // 2. Category Doughnut
+                const catCanvas = document.getElementById('categoryChart');
+                if (catCanvas && categoryData.length > 0) {
+                    const catColors = ['#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
+                    new Chart(catCanvas, {
+                        type: 'doughnut',
+                        data: {
+                            labels: categoryData.map(d => d.category),
+                            datasets: [{
+                                data: categoryData.map(d => d.count),
+                                backgroundColor: catColors.slice(0, categoryData.length),
+                                borderWidth: 0,
+                                hoverOffset: 8
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 1500, easing: 'easeOutQuart' },
+                            cutout: '65%',
+                            plugins: {
+                                legend: { position: 'bottom', labels: { padding: 20, color: textColor } }
+                            }
+                        }
+                    });
+                } else if (catCanvas) {
+                    catCanvas.parentElement.innerHTML = '<div class="chart-empty"><i data-lucide="inbox" style="width:40px;height:40px;color:var(--text-muted)"></i><p class="text-muted">No category data</p></div>';
+                }
+
+                // 3. Stock Levels Bar
+                const stockCanvas = document.getElementById('stockChart');
+                if (stockCanvas && stockData.length > 0) {
+                    new Chart(stockCanvas, {
+                        type: 'bar',
+                        data: {
+                            labels: stockData.map(d => d.name.length > 15 ? d.name.slice(0, 15) + '...' : d.name),
+                            datasets: [{
+                                label: 'Stock',
+                                data: stockData.map(d => d.stock),
+                                backgroundColor: stockData.map(d =>
+                                    d.is_critical ? 'rgba(239, 68, 68, 0.8)' : 'rgba(16, 185, 129, 0.8)'
+                                ),
+                                borderRadius: 8,
+                                barThickness: 28
+                            }, {
+                                label: 'Min Stock',
+                                data: stockData.map(d => d.min_stock),
+                                backgroundColor: 'rgba(245, 158, 11, 0.3)',
+                                borderColor: 'rgba(245, 158, 11, 0.8)',
+                                borderWidth: 1,
+                                borderDash: [5, 5],
+                                type: 'line',
+                                fill: false,
+                                pointRadius: 3,
+                                tension: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 1500, easing: 'easeOutQuart' },
+                            plugins: { legend: { display: true, position: 'top', labels: { color: textColor } } },
+                            scales: {
+                                x: { grid: { display: false }, ticks: { color: textColor } },
+                                y: { grid: { color: gridColor }, beginAtZero: true, ticks: { color: textColor } }
+                            }
+                        }
+                    });
+                } else if (stockCanvas) {
+                    stockCanvas.parentElement.innerHTML = '<div class="chart-empty"><i data-lucide="inbox" style="width:40px;height:40px;color:var(--text-muted)"></i><p class="text-muted">No stock data</p></div>';
+                }
+
+                // 4. Stock Movement Timeline
+                const movementCanvas = document.getElementById('movementChart');
+                if (movementCanvas && movementData.length > 0) {
+                    // Group by date
+                    const dates = [...new Set(movementData.map(d => d.date))].sort();
+                    const types = ['add', 'sale', 'restock', 'adjustment', 'remove'];
+                    const typeColors = { add: '#10b981', sale: '#8b5cf6', restock: '#06b6d4', adjustment: '#f59e0b', remove: '#ef4444' };
+
+                    const datasets = types
+                        .filter(t => movementData.some(d => d.type === t))
+                        .map(type => ({
+                            label: type.charAt(0).toUpperCase() + type.slice(1),
+                            data: dates.map(date => {
+                                const entry = movementData.find(d => d.date === date && d.type === type);
+                                return entry ? entry.total_qty : 0;
+                            }),
+                            backgroundColor: typeColors[type] || '#666',
+                            borderRadius: 4,
+                            barThickness: 16
+                        }));
+
+                    new Chart(movementCanvas, {
+                        type: 'bar',
+                        data: {
+                            labels: dates.map(d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                            datasets
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 1500, easing: 'easeOutQuart' },
+                            plugins: { legend: { display: true, position: 'top', labels: { color: textColor } } },
+                            scales: {
+                                x: { stacked: true, grid: { display: false }, ticks: { color: textColor } },
+                                y: { stacked: true, grid: { color: gridColor }, beginAtZero: true, ticks: { color: textColor } }
+                            }
+                        }
+                    });
+                } else if (movementCanvas) {
+                    movementCanvas.parentElement.innerHTML = '<div class="chart-empty"><i data-lucide="inbox" style="width:40px;height:40px;color:var(--text-muted)"></i><p class="text-muted">No movement data</p></div>';
+                }
+
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            } catch (err) {
+                console.error('Chart Initialization Error:', err);
+            }
+        };
+
+        if (document.readyState !== 'loading') initCharts();
+        else document.addEventListener('DOMContentLoaded', initCharts);
+    })();
+</script>

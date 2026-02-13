@@ -1,0 +1,192 @@
+<section class="page-header">
+    <div>
+        <h1>Market Intelligence</h1>
+        <p class="text-muted">Real-time overview of your operations and key performance metrics.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+        <button class="btn glass" onclick="triggerSync()">
+            <i data-lucide="refresh-cw" style="width: 18px;"></i> Sync Data
+        </button>
+        <a href="/analytics/report" class="btn glass">
+            <i data-lucide="file-text" style="width: 18px;"></i> Fiscal Report
+        </a>
+        <a href="/analytics/export" class="btn btn-primary">
+            <i data-lucide="download" style="width: 18px;"></i> Export Data
+        </a>
+    </div>
+</section>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+    <div class="card glass kpi-card" data-animate="fade-up">
+        <div class="kpi-icon" style="background: rgba(139, 92, 246, 0.15); color: var(--accent-primary);">
+            <i data-lucide="package"></i>
+        </div>
+        <div>
+            <p class="kpi-label">Total Assets</p>
+            <h2 class="kpi-value counter" data-target="<%= stats.totalProducts %>">0</h2>
+        </div>
+    </div>
+    <div class="card glass kpi-card" data-animate="fade-up">
+        <div class="kpi-icon" style="background: rgba(239, 68, 68, 0.15); color: var(--accent-danger);">
+            <i data-lucide="alert-triangle"></i>
+        </div>
+        <div>
+            <p class="kpi-label">Low Stock Alerts</p>
+            <h2 class="kpi-value counter" data-target="<%= stats.lowStock %>" style="color: var(--accent-danger);">0
+            </h2>
+        </div>
+    </div>
+    <div class="card glass kpi-card" data-animate="fade-up">
+        <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-success);">
+            <i data-lucide="wallet"></i>
+        </div>
+        <div>
+            <p class="kpi-label">Portfolio Value</p>
+            <h2 class="kpi-value">$<span class="counter" data-target="<%= Math.round(stats.totalValue) %>">0</span></h2>
+        </div>
+    </div>
+    <div class="card glass kpi-card" data-animate="fade-up">
+        <div class="kpi-icon" style="background: rgba(59, 130, 246, 0.15); color: var(--accent-info);">
+            <i data-lucide="activity"></i>
+        </div>
+        <div>
+            <p class="kpi-label">Today's Revenue</p>
+            <h2 class="kpi-value">$<span class="counter" data-target="<%= Math.round(stats.todaySales) %>">0</span></h2>
+            <% if (stats.salesGrowth> 0) { %>
+                <span class="kpi-trend up"><i data-lucide="trending-up" style="width: 14px;"></i>
+                    <%= stats.salesGrowth %>% this week
+                </span>
+                <% } else { %>
+                    <span class="kpi-trend down"><i data-lucide="trending-down" style="width: 14px;"></i>
+                        <%= Math.abs(stats.salesGrowth) %>% this week
+                    </span>
+                    <% } %>
+        </div>
+    </div>
+</div>
+
+<!-- Mid Section -->
+<div class="dashboard-grid">
+    <!-- Top Assets by Value -->
+    <div class="card glass" data-animate="fade-up" style="grid-column: span 2;">
+        <div class="card-header">
+            <h3><i data-lucide="crown" style="width: 20px; color: var(--accent-warning);"></i> Top Assets by Value
+            </h3>
+            <a href="/inventory" class="btn glass btn-sm">View All</a>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ASSET</th>
+                        <th>CATEGORY</th>
+                        <th>UNIT PRICE</th>
+                        <th>STOCK</th>
+                        <th>TOTAL VALUE</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (topProducts.length===0) { %>
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 2rem;">
+                                <p class="text-muted">No assets registered yet.</p>
+                                <a href="/inventory" class="btn btn-primary btn-sm" style="margin-top: 1rem;">Register
+                                    First
+                                    Asset</a>
+                            </td>
+                        </tr>
+                        <% } else { topProducts.forEach(p=> { %>
+                            <tr>
+                                <td style="font-weight: 700;">
+                                    <%= p.name %>
+                                </td>
+                                <td><span class="category-badge">
+                                        <%= p.category %>
+                                    </span></td>
+                                <td>$<%= p.price.toFixed(2) %>
+                                </td>
+                                <td>
+                                    <%= p.stock %>
+                                </td>
+                                <td style="font-weight: 700; color: var(--accent-success);">$<%= (p.price *
+                                        p.stock).toLocaleString() %>
+                                </td>
+                                <td>
+                                    <button class="btn-icon btn-sell" data-id="<%= p.id %>" data-name="<%= p.name %>"
+                                        data-stock="<%= p.stock %>" title="Record Sale">
+                                        <i data-lucide="shopping-bag"
+                                            style="width: 18px; color: var(--accent-success);"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <% }); } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Sales Feed -->
+    <div class="card glass" data-animate="fade-up">
+        <div class="card-header">
+            <h3><i data-lucide="receipt" style="width: 20px; color: var(--accent-secondary);"></i> Sales Stream</h3>
+        </div>
+        <div class="sales-feed">
+            <% if (recentSales.length===0) { %>
+                <div style="text-align: center; padding: 2rem;">
+                    <i data-lucide="inbox" style="width: 40px; height: 40px; color: var(--text-muted);"></i>
+                    <p class="text-muted" style="margin-top: 1rem;">No sales recorded yet.</p>
+                </div>
+                <% } else { recentSales.forEach(s=> { %>
+                    <div class="sale-item glass">
+                        <div>
+                            <p style="font-weight: 700; font-size: 0.9rem;">
+                                <%= s.product_name || 'Deleted Product' %>
+                            </p>
+                            <p class="text-muted" style="font-size: 0.78rem;">
+                                <%= s.quantity %> units · <%= new Date(s.sale_date).toLocaleDateString('en-US', {
+                                        month: 'short' , day: 'numeric' , hour: '2-digit' , minute: '2-digit' }) %>
+                            </p>
+                        </div>
+                        <span style="font-weight: 800; color: var(--accent-success); font-size: 1rem;">+$<%=
+                                s.total_price.toFixed(2) %></span>
+                    </div>
+                    <% }); } %>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Row -->
+<div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr); margin-top: 0;">
+    <div class="card glass kpi-card" data-animate="fade-up">
+        <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--accent-warning);">
+            <i data-lucide="layers"></i>
+        </div>
+        <div>
+            <p class="kpi-label">Categories</p>
+            <h2 class="kpi-value counter" data-target="<%= stats.totalCategories %>">0</h2>
+        </div>
+    </div>
+    <div class="card glass kpi-card" data-animate="fade-up">
+        <div class="kpi-icon" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">
+            <i data-lucide="repeat-2"></i>
+        </div>
+        <div>
+            <p class="kpi-label">Today's Movements</p>
+            <h2 class="kpi-value counter" data-target="<%= stats.todayMovements %>">0</h2>
+        </div>
+    </div>
+    <div class="card glass kpi-card" data-animate="fade-up">
+        <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-success);">
+            <i data-lucide="bar-chart-3"></i>
+        </div>
+        <div>
+            <p class="kpi-label">All-Time Revenue</p>
+            <h2 class="kpi-value">$<span class="counter"
+                    data-target="<%= Math.round(stats.totalSalesAllTime) %>">0</span></h2>
+        </div>
+    </div>
+</div>
+
+<%- include('partials/sellModal') %>
